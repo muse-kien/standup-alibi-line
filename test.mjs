@@ -19,14 +19,15 @@ test("entry line passes the 1-180 character gate", () => {
   validateLine(ENTRY_LINE);
   const { chars } = lineStats(ENTRY_LINE);
   assert.ok(chars >= 1 && chars <= 180, `chars=${chars}, expected 1-180`);
-  assert.equal(chars, 151);
+  assert.equal(chars, 139);
   assert.equal(ENTRY_LINE.trim(), ENTRY_LINE);
   assert.ok(!ENTRY_LINE.includes("\n"));
 });
 
-test("entry line is one sentence about missing standup", () => {
+test("entry line is about missing standup", () => {
   assert.match(ENTRY_LINE, /standup/i);
-  assert.match(ENTRY_LINE, /blocker/i);
+  assert.match(ENTRY_LINE, /Breakout Room 2/);
+  assert.match(ENTRY_LINE, /programmed to speak first/);
   assert.ok(ENTRY_LINE.endsWith("."));
 });
 
@@ -45,5 +46,5 @@ test("two runs write byte-identical /output/entry.txt", () => {
   assert.equal(second, first);
   const digest = createHash("sha256").update(first, "utf8").digest("hex");
   assert.equal(digest, EXPECTED_SHA256);
-  assert.equal([...first].length, 151);
+  assert.equal([...first].length, 139);
 });

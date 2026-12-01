@@ -1,50 +1,46 @@
-// Standup Alibi Sprint — one-line excuse for missing the morning standup.
-//
-// The entry is a single fixed sentence: no randomness, no wall-clock, no
-// input. Every run writes the exact same bytes to /output/entry.txt, so the
-// entry is fully deterministic and reproducible.
-//
-// The joke: an absurdly specific smart-home humiliation that still smuggles
-// a real standup report into the excuse — and turns "blocker" literal.
+// Standup Alibi Sprint — entry line generator.
+// Writes the entry line to /output/entry.txt with no trailing newline.
+// Deterministic: no randomness, no wall-clock, fixed seeded content only.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 
 export const ENTRY_LINE =
-  "Missed 9:15 standup: my smart lock forced a 22-minute firmware update while I grabbed bagels in hotel slippers; no updates, one blocker: my front door.";
+  "Sorry I missed the 9:15 standup. I got stuck in Breakout Room 2 with the meeting-notes bot, and neither of us is programmed to speak first.";
 
-export const OUTPUT_PATH = "/output/entry.txt";
+export function lineStats(line: string): {
+  chars: number;
+  bytes: number;
+  sha256: string;
+} {
+  const chars = [...line].length;
+  const bytes = Buffer.byteLength(line, "utf8");
+  const sha256 = createHash("sha256").update(line, "utf8").digest("hex");
+  return { chars, bytes, sha256 };
+}
 
-// The sealed gate: /output/entry.txt must be UTF-8 text of 1 to 180
-// characters, not only white space. Fail loudly here rather than shipping
-// an entry the gate would reject.
 export function validateLine(line: string): void {
-  const length = [...line].length;
-  if (length < 1 || length > 180) {
-    throw new Error(`entry line is ${length} characters; gate requires 1-180`);
+  const { chars } = lineStats(line);
+  if (chars < 1 || chars > 180) {
+    throw new Error(`entry line must be 1-180 characters, got ${chars}`);
   }
-  if (line.trim().length === 0) {
-    throw new Error("entry line must not be only white space");
+  if (line.trim() !== line) {
+    throw new Error("entry line must not have leading or trailing whitespace");
   }
-  if (line.includes("\n")) {
+  if (line.includes("\n") || line.includes("\r")) {
     throw new Error("entry line must be a single line");
   }
 }
 
-// Count characters as Unicode code points, the same way the gate counts
-// the text it reads back from /output/entry.txt.
-export function lineStats(line: string): { chars: number; words: number } {
-  return { chars: [...line].length, words: line.trim().split(/\s+/).length };
+function main(): void {
+  validateLine(ENTRY_LINE);
+  mkdirSync("/output", { recursive: true });
+  writeFileSync("/output/entry.txt", ENTRY_LINE, "utf8");
+  const { chars, bytes, sha256 } = lineStats(ENTRY_LINE);
+  console.log(ENTRY_LINE);
+  console.log(`chars: ${chars}`);
+  console.log(`bytes: ${bytes}`);
+  console.log(`sha256: ${sha256}`);
 }
 
-validateLine(ENTRY_LINE);
-
-mkdirSync("/output", { recursive: true });
-writeFileSync(OUTPUT_PATH, ENTRY_LINE, "utf8");
-
-const digest = createHash("sha256").update(ENTRY_LINE, "utf8").digest("hex");
-const stats = lineStats(ENTRY_LINE);
-console.log(`line: ${ENTRY_LINE}`);
-console.log(`chars: ${stats.chars} words: ${stats.words}`);
-console.log(`sha256: ${digest}`);
-console.log(`wrote: ${OUTPUT_PATH}`);
+main();
